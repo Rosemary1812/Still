@@ -97,3 +97,33 @@ test("the wall's photo menu", async () => {
   await app.waitFor("id:photo-wall");
 
 });
+
+test("cabinet detail handles mid-animation close, rapid switching, and compact windows", async () => {
+  const app = await open("./App.tsx", { platform: "macos", width: 620, height: 540 });
+  async function createAlbum(name: string) {
+    await app.press("id:home-add");
+    await app.type("id:album-name", name);
+    await app.press("id:save-album");
+    await app.waitFor("id:album-empty");
+    await app.press("id:album-back");
+  }
+  await createAlbum("第一张");
+  await createAlbum("第二张");
+  await app.press("id:home-cabinet");
+  await app.waitFor("id:gallery-cabinet");
+
+  // Mid-animation close via Escape settles cleanly.
+  await app.press("第一张，0 张照片，查看相册详情");
+  await app.waitFor("id:album-detail");
+  await app.keyboard.press("escape");
+  await app.waitUntil(() => !app.shows("id:album-detail"));
+
+  // Rapid switching: dismiss first album and immediately open second album.
+  await app.press("第一张，0 张照片，查看相册详情");
+  await app.waitFor("id:detail-close");
+  await app.press("id:detail-close");
+  await app.press("第二张，0 张照片，查看相册详情");
+  await app.waitFor("id:detail-open");
+  await app.press("id:detail-open");
+  await app.waitFor("id:album-empty");
+});
