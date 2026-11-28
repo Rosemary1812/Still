@@ -281,10 +281,12 @@ function Detail(p: {
 }) {
   const f = p.entry.flight;
   const compact = () => p.width < 760;
-  const titleAbove = () => compact() && p.height >= 320;
-  const actionGap = () => (p.height < 320 ? 10 : compact() ? 18 : 22);
-  const bottomReserve = () => actionGap() + 38 + (p.height < 320 ? 10 : 16);
-  const minTop = () => titleAbove() ? 96 : (p.height < 320 ? 16 : 62);
+  const short = () => p.height < 320;
+  const titleAbove = () => compact() && (p.height >= 260 || p.width < 460);
+  const actionGap = () => (short() ? 10 : compact() ? 18 : 22);
+  const bottomReserve = () => actionGap() + 38 + (short() ? 10 : 16);
+  const titleTop = () => (short() ? 38 : 48);
+  const minTop = () => titleAbove() ? (short() ? 78 : 96) : (short() ? 16 : 62);
   const maxCoverHeight = () => Math.max(60, p.height - minTop() - bottomReserve());
   const side = () => Math.round(Math.min(
     maxCoverHeight(),
@@ -424,12 +426,12 @@ function Detail(p: {
       backgroundColor: "rgba(232,231,228,0.28)",
       backgroundImage: "radial-gradient(circle at 50% 44%, rgba(248,247,244,0.46) 0%, rgba(232,231,228,0.28) 64%, rgba(218,217,213,0.36) 100%)",
     }} />
-    <If when={titleAbove()} else={<View style={{ position: "absolute", left: 32, top: 0, bottom: 36, width: Math.max(110, left() - 56), justifyContent: "center", gap: 10, opacity: words, pointerEvents: "none" }}>
+    <If when={titleAbove()} else={<View style={{ position: "absolute", left: 32, top: 0, bottom: 36, width: Math.max(0, left() - 48), justifyContent: "center", gap: 10, opacity: words, pointerEvents: "none" }}>
       <Text style={{ color: ink, fontSize: p.width < 900 ? 22 : 30, fontFamily: "Georgia", numberOfLines: 3 }}>{f.album.name}</Text>
       <Text style={{ color: muted, fontSize: 13 }}>{p.app.count(f.album)}</Text>
     </View>}>
-      <View style={{ position: "absolute", left: 24, right: 24, top: 48, height: Math.max(40, top() - 56), alignItems: "center", justifyContent: "center", gap: 4, opacity: words, pointerEvents: "none" }}>
-        <Text style={{ color: ink, fontSize: 20, fontFamily: "Georgia", numberOfLines: 1 }}>{f.album.name}</Text>
+      <View style={{ position: "absolute", left: 24, right: 24, top: titleTop(), height: Math.max(32, top() - titleTop() - 8), alignItems: "center", justifyContent: "center", gap: short() ? 2 : 4, opacity: words, pointerEvents: "none" }}>
+        <Text style={{ color: ink, fontSize: short() ? 16 : 20, fontFamily: "Georgia", numberOfLines: 1 }}>{f.album.name}</Text>
         <Text style={{ color: muted, fontSize: 12 }}>{p.app.count(f.album)}</Text>
       </View>
     </If>
