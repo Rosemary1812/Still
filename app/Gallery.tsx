@@ -422,7 +422,7 @@ function Detail(p: {
       </View>
     </If>
     {/* Clipping flattens the turning album into this layer: left in the backdrop's space, its far half sinks behind the blur. */}
-    <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, overflow: "hidden", pointerEvents: "box-none", opacity: caseOpacity }}>
+    <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, overflow: "hidden", pointerEvents: p.entry.closing() ? "none" : "box-none", opacity: caseOpacity }}>
       <View onMouseMove={e => { if (active()) lean(rx, ry, e.position, side(), [6.67, 8.57], 0.2); }} onMouseLeave={() => settle(rx, ry)} style={{ position: "absolute", left: left(), top: top(), width: side(), height: side() }}>
         <If when={f.spine && !calm}><View style={{ ...face(depth(), side(), back), opacity: spineShadowOpacity, boxShadow: "0 8px 18px rgba(0,0,0,0.22)" }} /></If>
         <View style={{ ...face(side(), side(), []), opacity: coverShadowOpacity, boxShadow: "0 4px 10px rgba(0,0,0,0.07), 0 18px 42px rgba(0,0,0,0.16), 0 32px 64px rgba(0,0,0,0.08)" }} />
@@ -443,7 +443,7 @@ function Detail(p: {
         <View style={{ position: "absolute", left: Math.max(0, f.from.x - p.origin().x - 16), top: (f.lipTop ?? 0) - p.origin().y, width: f.from.width + 32, height: lip, opacity: lipMaskOpacity, pointerEvents: "none", borderRadius: 2, backgroundColor: "#f4f3f0", backgroundImage: "linear-gradient(180deg, #ffffff 0%, #f8f7f5 16%, #e7e6e2 100%)" }} />
       </If>
     </View>
-    <View style={{ position: "absolute", left: 0, right: 0, top: top() + side() + (compact() ? 18 : 22), alignItems: "center", opacity: action, pointerEvents: "box-none" }}>
+    <View style={{ position: "absolute", left: 0, right: 0, top: top() + side() + (compact() ? 18 : 22), alignItems: "center", opacity: action, pointerEvents: p.entry.closing() ? "none" : "box-none" }}>
       <Button testID={p.entry.closing() ? undefined : "detail-open"} accessibilityLabel="打开相册" onPress={() => p.app.openAlbum(f.album.id)} style={{ ...pill, height: 38, borderRadius: 19, paddingHorizontal: 22, backgroundColor: "#1f1e1c" }} hoverStyle={{ backgroundColor: "#3a3835" }} focusVisibleStyle={{ borderWidth: 2, borderColor: "#87b5f4" }}><Text style={{ color: "#fff", fontSize: 13 }}>打开相册</Text></Button>
     </View>
     <View style={{ position: "absolute", top: 6, right: 10, opacity: action }}><GlassButton darkInk icon="close" id={p.entry.closing() ? `detail-closing-${f.album.id}` : "detail-close"} label="放回" onPress={dismiss} /></View>
