@@ -281,11 +281,23 @@ function Detail(p: {
 }) {
   const f = p.entry.flight;
   const compact = () => p.width < 760;
-  const side = () => Math.round(compact()
-    ? Math.min(f.spine ? 360 : f.from.width * closeUp, p.height * 0.48, p.width * 0.72)
-    : Math.min(f.spine ? 430 : f.from.width * closeUp, p.height * 0.56, p.width * 0.44));
+  const titleAbove = () => compact() && p.height >= 320;
+  const actionGap = () => (p.height < 320 ? 10 : compact() ? 18 : 22);
+  const bottomReserve = () => actionGap() + 38 + (p.height < 320 ? 10 : 16);
+  const minTop = () => titleAbove() ? 96 : (p.height < 320 ? 16 : 62);
+  const maxCoverHeight = () => Math.max(60, p.height - minTop() - bottomReserve());
+  const side = () => Math.round(Math.min(
+    maxCoverHeight(),
+    compact()
+      ? Math.min(f.spine ? 360 : f.from.width * closeUp, p.height * 0.48, p.width * 0.72)
+      : Math.min(f.spine ? 430 : f.from.width * closeUp, p.height * 0.56, p.width * 0.44),
+  ));
   const left = () => (p.width - side()) / 2;
-  const top = () => compact() ? Math.max(96, (p.height - side()) / 2 - 4) : Math.max(62, (p.height - side()) / 2 - 18);
+  const top = () => {
+    const ideal = compact() ? (p.height - side()) / 2 - 4 : (p.height - side()) / 2 - 18;
+    const maxTop = Math.max(minTop(), p.height - side() - bottomReserve());
+    return Math.min(maxTop, Math.max(minTop(), ideal));
+  };
   const depth = () => side() * thickness, eye = () => side() * camera / closeUp;
   // In the row the album stands a quarter turn away: its spine is half a cover nearer the eye than its cover will be,
   // so it shows `near` times larger, and lies to the left of the line the album turns about.
@@ -412,7 +424,7 @@ function Detail(p: {
       backgroundColor: "rgba(232,231,228,0.28)",
       backgroundImage: "radial-gradient(circle at 50% 44%, rgba(248,247,244,0.46) 0%, rgba(232,231,228,0.28) 64%, rgba(218,217,213,0.36) 100%)",
     }} />
-    <If when={compact()} else={<View style={{ position: "absolute", left: 32, top: 0, bottom: 36, width: Math.max(110, left() - 56), justifyContent: "center", gap: 10, opacity: words, pointerEvents: "none" }}>
+    <If when={titleAbove()} else={<View style={{ position: "absolute", left: 32, top: 0, bottom: 36, width: Math.max(110, left() - 56), justifyContent: "center", gap: 10, opacity: words, pointerEvents: "none" }}>
       <Text style={{ color: ink, fontSize: p.width < 900 ? 22 : 30, fontFamily: "Georgia", numberOfLines: 3 }}>{f.album.name}</Text>
       <Text style={{ color: muted, fontSize: 13 }}>{p.app.count(f.album)}</Text>
     </View>}>
@@ -443,7 +455,7 @@ function Detail(p: {
         <View style={{ position: "absolute", left: Math.max(0, f.from.x - p.origin().x - 16), top: (f.lipTop ?? 0) - p.origin().y, width: f.from.width + 32, height: lip, opacity: lipMaskOpacity, pointerEvents: "none", borderRadius: 2, backgroundColor: "#f4f3f0", backgroundImage: "linear-gradient(180deg, #ffffff 0%, #f8f7f5 16%, #e7e6e2 100%)" }} />
       </If>
     </View>
-    <View style={{ position: "absolute", left: 0, right: 0, top: top() + side() + (compact() ? 18 : 22), alignItems: "center", opacity: action, pointerEvents: p.entry.closing() ? "none" : "box-none" }}>
+    <View style={{ position: "absolute", left: 0, right: 0, top: top() + side() + actionGap(), alignItems: "center", opacity: action, pointerEvents: p.entry.closing() ? "none" : "box-none" }}>
       <Button testID={p.entry.closing() ? undefined : "detail-open"} accessibilityLabel="打开相册" onPress={() => p.app.openAlbum(f.album.id)} style={{ ...pill, height: 38, borderRadius: 19, paddingHorizontal: 22, backgroundColor: "#1f1e1c" }} hoverStyle={{ backgroundColor: "#3a3835" }} focusVisibleStyle={{ borderWidth: 2, borderColor: "#87b5f4" }}><Text style={{ color: "#fff", fontSize: 13 }}>打开相册</Text></Button>
     </View>
     <View style={{ position: "absolute", top: 6, right: 10, opacity: action }}><GlassButton darkInk icon="close" id={p.entry.closing() ? `detail-closing-${f.album.id}` : "detail-close"} label="放回" onPress={dismiss} /></View>
