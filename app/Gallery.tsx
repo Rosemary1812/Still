@@ -12,7 +12,7 @@ type Rect = { x: number; y: number; width: number; height: number };
 /** An album taken from its place into the detail view. `place` is where it stands, and stands again once put back. */
 type Flight = { album: Album; spine: boolean; from: Rect; tilt: number; lipTop?: number; place: () => Promise<Rect | undefined>; landed: () => void };
 type FlightEntry = { flight: Flight; closing: ReturnType<typeof signal<boolean>>; reopen?: () => void; dismiss?: () => void };
-type Stage = { entering: () => boolean; ready: () => boolean; held: (id?: string) => boolean; inspect: (flight: Flight) => void };
+type Stage = { entering: () => boolean; ready: () => boolean; held: (id?: string) => boolean; inspect: (flight: Flight) => void | Promise<void> };
 
 export function Artwork(p: { photo?: Photo; fit?: "contain" | "cover"; light?: boolean; compactBadge?: boolean }) {
   const failed = signal("");
@@ -210,15 +210,15 @@ function SpineFace(p: { app: Library; album: Album; width: number; height: numbe
   </View>;
 }
 function Spine(p: { app: Library; album: Album; stage: Stage }) {
-  const over = signal(false), landing = signal(false);
+  const over = signal(false), landing = signal(false), picking = signal(false);
   const lift = createAnimatedValue(0);
-  let frame: ViewRef | undefined, picking = false, landingTimer = 0;
+  let frame: ViewRef | undefined, landingTimer = 0;
   cleanup(() => clearTimeout(landingTimer));
   const raised = () => over() && !p.stage.held(), up = () => raised() || landing();
-  effect(() => { if (reduceMotion()) lift.set(0); else if (!picking && !p.stage.held(p.album.id)) lift.spring(raised() ? -spine.lift : 0, spineSpring); });
+  effect(() => { if (reduceMotion()) lift.set(0); else if (!picking() && !p.stage.held(p.album.id)) lift.spring(raised() ? -spine.lift : 0, spineSpring); });
   async function inspect() {
-    if (picking) return;
-    picking = true;
+    if (picking()) return;
+    picking.set(true);
     try {
       const current = await lift.getValue();
       const from = await frameOf(frame, spine.width, spine.height, current);
@@ -226,7 +226,7 @@ function Spine(p: { app: Library; album: Album; stage: Stage }) {
       over.set(false);
       const dropY = reduceMotion() ? 0 : -(sunk + 6);
       const lipTop = !reduceMotion() && current > -sunk ? from.y - current + spine.height - sunk : undefined;
-      p.stage.inspect({
+      await p.stage.inspect({
         album: p.album, spine: true, from, tilt: 0, lipTop,
         place: () => frameOf(frame, spine.width, spine.height, dropY),
         // The spine lands just above the shelf lip and settles behind LedgeLip into its slot.
@@ -240,7 +240,7 @@ function Spine(p: { app: Library; album: Album; stage: Stage }) {
         },
       });
     } finally {
-      picking = false;
+      picking.set(false);
     }
   }
   const hidden = () => p.stage.held(p.album.id);
