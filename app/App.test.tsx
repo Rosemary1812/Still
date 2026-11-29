@@ -24,9 +24,15 @@ test("create an album, switch the gallery view, read and annotate", async () => 
   await app.waitFor("id:photo-wall");
   // One unreadable file is reported and does not cost the rest of the selection.
   await app.waitFor("已添加 2 项，1 个文件无法读取");
+  await app.press("id:album-add");
+  expect(app.menu()?.map(item => item.label)).toEqual(["从文件选择…", "从 Apple 照片选择…"]);
+  await app.closeMenu();
 
   await app.press("id:album-read");
   await app.waitFor("01 / 2");
+  await app.press("id:album-add");
+  expect(app.menu()?.map(item => item.label)).toEqual(["从文件选择…", "从 Apple 照片选择…"]);
+  await app.closeMenu();
   await app.keyboard.press("right");
   await app.waitFor("02 / 2");
   // Notes are written in place and save themselves.
