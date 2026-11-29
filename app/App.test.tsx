@@ -67,7 +67,8 @@ test("create an album, switch the gallery view, read and annotate", async () => 
   // Removing a photo asks with the system's alert.
   let asked = "";
   app.onDialog(dialog => { asked = dialog.title ?? ""; return "移除"; });
-  await app.press("id:photo-remove");
+  await app.press("id:photo-more");
+  await app.chooseMenuItem("从相册移除…");
   await app.waitFor("02 / 3");
   expect(asked).toBe("从相册移除这张照片？");
 

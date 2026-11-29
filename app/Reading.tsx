@@ -1,10 +1,11 @@
 import { importSummary, mediaName, thisItem } from "./MediaLabels";
-import { cleanup, effect, keymap, platform, reduceMotion, signal, Text, View, type InputRef, type ViewStyle } from "nsh";
+import { cleanup, colorScheme, effect, keymap, platform, reduceMotion, signal, Text, View, type InputRef, type ViewStyle } from "nsh";
 import { AlertDialog, Button, Input } from "nsh/base";
 import { currentWindow, Menu } from "nsh/desktop";
 import { Photos } from "contactsheet/native";
-import { type Anchor, fade, Icon, IconButton, onPhoto, onPhotoMuted, pill, Quiet, serif, stage } from "./AlbumControls";
-import { Hint } from "./Controls";
+import { type Anchor, fade, IconButton, onPhoto, onPhotoMuted, pill, Quiet, serif, stage } from "./AlbumControls";
+import { Hint, glassInk } from "./Controls";
+import { Icon } from "./Icons";
 import type { Library, Photo } from "./DesktopState";
 import { PhotoWall } from "./PhotoWall";
 import { Reader } from "./Reader";
@@ -134,7 +135,7 @@ export function Reading(p: { app: Library }) {
           <If when={platform.os === "macos"}><Quiet id="empty-apple" label="从 Apple 照片选择" disabled={p.app.busy()} onPress={() => { add("apple"); }} /></If>
         </View>
       </View>}>
-      <If when={onWall()} else={<Reader app={p.app} focusedNote={focusedNote} width={width()} fail={fail} cover={setCover} remove={photo => { remove(photo); }} menu={photoMenu} />}>
+      <If when={onWall()} else={<Reader app={p.app} focusedNote={focusedNote} width={width()} fail={fail} cover={setCover} menu={photoMenu} />}>
         <PhotoWall app={p.app} width={width()} height={height()} paused={paused() || renaming() || p.app.panel() !== "none"} menu={photoMenu} />
         <View style={{ ...cover, top: undefined, height: 170, justifyContent: "flex-end", paddingHorizontal: 26, paddingBottom: 22, gap: 4, pointerEvents: "none", backgroundImage: "linear-gradient(180deg, transparent 0%, rgba(0,0,0,0.72) 100%)", opacity: shown() ? 1 : 0, ...fade, transitionDuration: 420 }}>
           <Text style={{ color: onPhoto, fontSize: 30, fontFamily: serif, numberOfLines: 1 }}>{name()}</Text>
@@ -145,24 +146,24 @@ export function Reading(p: { app: Library }) {
 
     <View desktop={{ windowDrag: true }} style={{ ...cover, bottom: undefined, height: 46, flexDirection: "row", alignItems: "center", paddingLeft: lights() + 10, paddingRight: 10, gap: 10, opacity: shown() ? 1 : 0, ...fade }}>
       <View style={{ flex: 1, flexDirection: "row" }}>
-        <View style={{ ...pill, padding: 3 }}><IconButton id="album-back" label="全部相册" icon="back" onPress={() => p.app.home()} /></View>
+        <View style={{ ...pill, padding: 2 }}><IconButton id="album-back" label="全部相册" icon="back" onPress={() => p.app.home()} /></View>
       </View>
       <If when={renaming()} else={<If when={!onWall() && !empty()}>
-        <Button testID="album-title" accessibilityLabel={`${name()}，重命名`} tooltip={<Hint label="重命名" />} onPress={rename} style={{ ...pill, height: 36, paddingHorizontal: 16, justifyContent: "center", maxWidth: 320 }} hoverStyle={{ backgroundColor: "rgba(70,66,63,0.6)" }} focusVisibleStyle={{ borderColor: "#9cc4fb", borderWidth: 2 }}>
+        <Button testID="album-title" accessibilityLabel={`${name()}，重命名`} tooltip={<Hint label="重命名" />} onPress={rename} style={{ height: 34, borderRadius: 8, paddingHorizontal: 10, justifyContent: "center", maxWidth: 320 }} hoverStyle={{ backgroundColor: "rgba(255,255,255,0.10)" }} focusVisibleStyle={{ borderColor: "#9cc4fb", borderWidth: 2 }}>
           <Text style={{ color: onPhoto, fontSize: 13.5, fontFamily: serif, numberOfLines: 1 }}>{name()}</Text>
         </Button>
       </If>}>
-        <View style={{ ...pill, height: 36, paddingHorizontal: 6, justifyContent: "center" }}>
+        <View style={{ height: 34, paddingHorizontal: 6, justifyContent: "center" }}>
           <Input testID="album-rename" accessibilityLabel="相册名称" autoFocus value={draft()} onChange={e => draft.set(e.value)} onSubmit={() => endRename(true)} onBlur={() => endRename(true)}
             style={{ width: 240, height: 26, color: onPhoto, caretColor: onPhoto, fontSize: 13.5, fontFamily: serif, textAlign: "center", backgroundColor: "rgba(255,255,255,0.12)", borderRadius: 13, borderWidth: 0, paddingHorizontal: 10 }} />
         </View>
       </If>
       <View style={{ flex: 1, flexDirection: "row", justifyContent: "flex-end", gap: 8 }}>
-        <View style={{ ...pill, padding: 3 }}>
+        <View style={{ ...pill, padding: 2 }}>
           <IconButton id="album-add" label="添加照片、视频或 Live Photo" icon="plus" disabled={p.app.busy()} onPress={anchor => { void addMenu(anchor); }} />
         </View>
-        <View style={{ ...pill, flexDirection: "row", alignItems: "center", padding: 3, gap: 2 }}>
-          <IconButton id="album-wall" label="照片墙" icon="wall" selected={onWall()} onPress={() => p.app.reading.set("wall")} />
+        <View style={{ ...pill, flexDirection: "row", alignItems: "center", padding: 2, gap: 1 }}>
+          <IconButton id="album-wall" label="照片墙" icon="grid" selected={onWall()} onPress={() => p.app.reading.set("wall")} />
           <IconButton id="album-read" label="翻阅" icon="reader" selected={!onWall()} disabled={empty()} onPress={() => read()} />
         </View>
       </View>
@@ -179,7 +180,7 @@ export function Reading(p: { app: Library }) {
     <If when={notice() || p.app.busy()}>
       <View style={{ ...cover, top: undefined, bottom: onWall() || empty() ? 24 : 86, alignItems: "center", pointerEvents: "box-none" }}>
         <View testID="album-notice" role="alert" style={{ ...pill, paddingVertical: 8, paddingHorizontal: 16, maxWidth: "80%" }}>
-          <Text style={{ color: notice()?.problem && !p.app.busy() ? "#ffb1a8" : onPhoto, fontSize: 12.5 }}>{p.app.busy() ? "正在添加…" : notice()?.text ?? ""}</Text>
+          <Text style={{ color: notice()?.problem && !p.app.busy() ? colorScheme() === "dark" ? "#ffb1a8" : "#963a39" : glassInk(), fontSize: 12.5 }}>{p.app.busy() ? "正在添加…" : notice()?.text ?? ""}</Text>
         </View>
       </View>
     </If>
