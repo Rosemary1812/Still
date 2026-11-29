@@ -168,25 +168,14 @@ function clearPlasticEdge(across: boolean): ViewStyle {
     borderColor: "rgba(255,255,255,0.58)",
   };
 }
-/** Front face of the transparent CD jewel case: clear acrylic rim, left hinge strip, cover inlay, and angle-responsive sheen. */
+/** Front face of the cabinet CD case: full-bleed cover with an angle-responsive specular sheen. */
 function JewelCover(p: { app: Library; album: Album; side: number; turn: ReturnType<typeof createAnimatedValue> }) {
-  const hinge = () => Math.max(12, Math.round(p.side * 0.064));
-  const rim = () => Math.max(2, Math.round(p.side * 0.008));
-  const sheenOpacity = p.turn.interpolate({ inputRange: [0, 30, 68, 90], outputRange: [0.18, 0.74, 0.50, 0.06] });
+  const sheenOpacity = p.turn.interpolate({ inputRange: [0, 30, 68, 90], outputRange: [0.14, 0.62, 0.42, 0.04] });
   const sheenShift = p.turn.interpolate({ inputRange: [0, 90], outputRange: [-p.side * 0.16, p.side * 0.24] });
-  return <View style={{ width: "100%", height: "100%", borderRadius: Math.max(3, p.side * 0.012), overflow: "hidden", backgroundColor: "rgba(242,243,246,0.38)", borderWidth: 1, borderColor: "rgba(255,255,255,0.72)" }}>
-    <View style={{ position: "absolute", top: rim(), left: hinge(), right: rim(), bottom: rim(), overflow: "hidden", backgroundColor: "#28282b" }}>
-      <Sleeve app={p.app} album={p.album} side={p.side} />
-    </View>
-    {/* Clear plastic hinge strip along the left edge, continuous with the spine's acrylic rails. */}
-    <View style={{ position: "absolute", top: 0, left: 0, bottom: 0, width: hinge(), backgroundColor: "rgba(235,237,242,0.42)", backgroundImage: "linear-gradient(90deg, rgba(255,255,255,0.68) 0%, rgba(210,214,220,0.34) 24%, rgba(30,32,38,0.22) 52%, rgba(255,255,255,0.52) 82%, rgba(22,24,28,0.34) 100%)", pointerEvents: "none" }}>
-      <View style={{ position: "absolute", top: p.side * 0.04, left: 2, right: 2, height: Math.max(6, p.side * 0.028), borderRadius: 1, backgroundColor: "rgba(255,255,255,0.52)", borderWidth: 0.5, borderColor: "rgba(40,42,48,0.24)" }} />
-      <View style={{ position: "absolute", bottom: p.side * 0.04, left: 2, right: 2, height: Math.max(6, p.side * 0.028), borderRadius: 1, backgroundColor: "rgba(255,255,255,0.52)", borderWidth: 0.5, borderColor: "rgba(40,42,48,0.24)" }} />
-    </View>
-    {/* Inner acrylic bevel & subtle top/right/bottom specular rim. */}
-    <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, borderRadius: Math.max(3, p.side * 0.012), borderWidth: rim(), borderColor: "rgba(255,255,255,0.34)", pointerEvents: "none" }} />
+  return <View style={{ width: "100%", height: "100%", overflow: "hidden" }}>
+    <Sleeve app={p.app} album={p.album} side={p.side} />
     {/* Dynamic specular light sweep driven by rotation angle. */}
-    <View style={{ position: "absolute", top: -p.side * 0.1, left: -p.side * 0.3, width: p.side * 1.6, height: p.side * 1.2, opacity: sheenOpacity, translate: [sheenShift, 0], backgroundImage: "linear-gradient(112deg, rgba(255,255,255,0) 24%, rgba(255,255,255,0.28) 46%, rgba(255,255,255,0.08) 56%, rgba(255,255,255,0) 74%)", pointerEvents: "none" }} />
+    <View style={{ position: "absolute", top: -p.side * 0.1, left: -p.side * 0.3, width: p.side * 1.6, height: p.side * 1.2, opacity: sheenOpacity, translate: [sheenShift, 0], backgroundImage: "linear-gradient(112deg, rgba(255,255,255,0) 24%, rgba(255,255,255,0.24) 46%, rgba(255,255,255,0.06) 56%, rgba(255,255,255,0) 74%)", pointerEvents: "none" }} />
   </View>;
 }
 // Frame extracted from stvlynn/spines, apps/web/public/art/apple.webp (80 × 720).
