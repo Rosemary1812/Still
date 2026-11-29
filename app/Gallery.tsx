@@ -4,7 +4,7 @@ import { MediaBadge } from "./MotionMedia";
 import { cleanup, computed, createAnimatedValue, effect, Image, keymap, platform, reduceMotion, Scroll, signal, Text, untracked, View, type MouseEvent, type TransformStep, type ViewRef, type ViewStyle } from "nsh";
 import { Menu } from "nsh/desktop";
 import { Button } from "nsh/base";
-import { calmMs, camera, closeUp, dropMs, inQuart, introMs, lean, liftMs, out, outQuart, pull, pullMs, putBackCase, putBackMs, recline, rise, scaledMs, settle, spine, spineSpring, staggerMs, takeMs, takeOutCase, thickness } from "./AlbumMotion";
+import { calmMs, camera, closeUp, dropMs, inQuart, introMs, lean, liftMs, out, outQuart, pull, pullPerspective, returnChrome, pullMs, putBackCase, putBackMs, recline, rise, scaledMs, settle, spine, spineSpring, staggerMs, takeMs, takeOutCase, thickness } from "./AlbumMotion";
 import { Action, centered, GlassButton, Hint, toolbarGlass, ink, muted, row } from "./Controls";
 import type { Album, Library, Photo } from "./DesktopState";
 
@@ -336,7 +336,7 @@ function Detail(p: {
     } else {
       progress.timing(1, { duration: ms, easing: outQuart });
       pull(x, from.x, 0); pull(y, from.y, 0);
-      pull(scale, from.scale, 1).then(arrived);
+      pullPerspective(scale, from.scale, 1).then(arrived);
     }
     if (calm) tilt.set(0); else tilt.timing(0, { duration: liftMs, easing: outQuart });
     veil.timing(1, { duration: calm ? calmMs : Math.round(ms * 0.72), easing: "easeOut" });
@@ -356,13 +356,16 @@ function Detail(p: {
     p.entry.closing.set(true);
     active.set(false);
     settle(rx, ry);
-    words.timing(0, { duration: calm ? calmMs * 0.6 : 140 });
-    action.timing(0, { duration: calm ? calmMs * 0.6 : 110 });
+    const decoration = Promise.all([words.stop(), action.stop(), veil.stop()]).then(([w, a, v]) => {
+      if (run !== seq) return;
+      return Promise.all([returnChrome(words, w.value), returnChrome(action, a.value),
+        p.hasOtherActive() ? veil.timing(0, { duration: 120 }) : returnChrome(veil, v.value, true)]);
+    });
     const [orig, place, current] = await Promise.all([p.measureOrigin(), f.place(), stopChannels()]);
     if (run !== seq) return;
     const home = pose(place ?? f.from, orig);
     const ms = f.spine ? scaledMs(putBackMs, current.progress) : pullMs;
-    veil.timing(0, { duration: p.hasOtherActive() ? 120 : (calm ? calmMs : Math.round(ms * 0.92)), easing: "easeIn" });
+
     let end: { finished: boolean };
     if (f.spine) {
       end = await putBackCase({ x, y, scale, turn, progress }, current, home, f.from.height * out);
@@ -372,8 +375,9 @@ function Detail(p: {
       edges.timing(0, { duration: 120 });
       progress.timing(0, { duration: ms, easing: "easeIn" });
       pull(x, current.x, home.x); pull(y, current.y, home.y);
-      end = await pull(scale, current.scale, home.scale);
+      end = await pullPerspective(scale, current.scale, home.scale);
     }
+    await decoration;
     if (end.finished && run === seq) p.remove();
   }
 
