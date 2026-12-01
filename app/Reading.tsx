@@ -157,7 +157,10 @@ export function Reading(p: { app: Library }) {
             style={{ width: 240, height: 26, color: onPhoto, caretColor: onPhoto, fontSize: 13.5, fontFamily: serif, textAlign: "center", backgroundColor: "rgba(255,255,255,0.12)", borderRadius: 13, borderWidth: 0, paddingHorizontal: 10 }} />
         </View>
       </If>
-      <View style={{ flex: 1, flexDirection: "row", justifyContent: "flex-end" }}>
+      <View style={{ flex: 1, flexDirection: "row", justifyContent: "flex-end", gap: 8 }}>
+        <View style={{ ...pill, padding: 3 }}>
+          <IconButton id="album-add" label="添加照片、视频或 Live Photo" icon="plus" disabled={p.app.busy()} onPress={anchor => { void addMenu(anchor); }} />
+        </View>
         <View style={{ ...pill, flexDirection: "row", alignItems: "center", padding: 3, gap: 2 }}>
           <IconButton id="album-wall" label="照片墙" icon="wall" selected={onWall()} onPress={() => p.app.reading.set("wall")} />
           <IconButton id="album-read" label="翻阅" icon="reader" selected={!onWall()} disabled={empty()} onPress={() => read()} />

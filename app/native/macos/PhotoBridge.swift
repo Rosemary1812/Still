@@ -184,15 +184,21 @@ private final class PhotoSelection: NSObject, PHPickerViewControllerDelegate {
     }
     func begin() {
         #if os(macOS)
-        let owner = NSApp.keyWindow ?? NSApp.mainWindow
+        let owner = NSApp.keyWindow ?? NSApp.mainWindow ?? NSApp.orderedWindows.first {
+            $0.isVisible && $0.canBecomeMain && $0.level == .normal && $0.sheetParent == nil
+        }
         #else
         let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
             .first { $0.activationState == .foregroundActive }
         var owner = scene?.keyWindow?.rootViewController
         while let next = owner?.presentedViewController { owner = next }
         #endif
-        guard let owner, Self.presented == nil else {
+        guard Self.presented == nil else {
             completion(.failure(NSError(domain: "Still", code: 1, userInfo: [NSLocalizedDescriptionKey: "请先关闭已打开的选择器，再试一次。"])))
+            return
+        }
+        guard let owner else {
+            completion(.failure(NSError(domain: "Still", code: 2, userInfo: [NSLocalizedDescriptionKey: "请先打开 Still 相册窗口，再选择照片。"])))
             return
         }
         var config = PHPickerConfiguration()
