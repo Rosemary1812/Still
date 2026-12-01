@@ -1,3 +1,4 @@
+import { MobileShelf } from "./MobileShelf";
 import { albumCount, importSummary, itemLabel, mediaName, thisItem } from "./MediaLabels";
 import { MediaBadge, MotionMedia } from "./MotionMedia";
 import { computed, Image, Scroll, Text, View, safeAreaInsets, signal, fontScale, screenReaderEnabled, announce } from "nsh";
@@ -32,13 +33,6 @@ export function MobileApp() {
   const photoMap = computed(() => new Map(library().photos.map(item => [item.id, item])));
   const photo = (id: string) => photoMap().get(id);
   const current = () => photo(photoId());
-  const stack = () => {
-    const albums = library().albums;
-    const index = albums.findIndex(a => a.id === album()?.id);
-    return Array.from({length: Math.min(6, albums.length)}, (_, depth) => ({
-      album: albums[(index + depth) % albums.length], depth
-    })).reverse();
-  };
   async function perform(operation: () => void | Promise<void>) {
     if (busy()) return;
     busy.set(true);
@@ -57,12 +51,6 @@ export function MobileApp() {
       importNotice.set(message);
       if (message) announce(message);
     });
-  }
-  function stepAlbum(direction: number) {
-    const albums = library().albums;
-    const index = albums.findIndex(a => a.id === album()?.id);
-    const next = albums[index + direction];
-    if (next) albumId.set(next.id);
   }
   function stepPhoto(direction: number) {
     const next = ids()[ids().indexOf(photoId()) + direction];
@@ -107,29 +95,10 @@ export function MobileApp() {
     </View>
     <If when={!!error()}><Text testID="mobile-error" class="text-red-600 py-2">{error()}</Text></If>
     <If when={busy()}><Text class="text-neutral-600 dark:text-neutral-200 py-1">正在处理…</Text></If>
+    <If when={!useList() && !!album()}><MobileShelf albums={library().albums} selected={album()?.id ?? ""} visible={page() === "shelf"} photo={photo} count={a => albumCount(a.photoIds, photo)} select={id => albumId.set(id)} open={openAlbum} /></If>
     <If when={page() === "shelf"}>
       <If when={!!album()} else={<Text class="mt-12 text-center dark:text-white">新建相册，加入第一张照片。</Text>}>
-        <If when={useList()} else={<View class="flex-1 items-center justify-center gap-4" testID="mobile-album-stack" onPanEnd={e => {
-          if (Math.abs(e.translation.y) > 36) stepAlbum(e.translation.y < 0 ? 1 : -1);
-        }}>
-          <View class="w-full items-center justify-center" style={{ aspectRatio: 1 }}>
-            <Each of={stack()} key={entry => entry.album.id}>{entry => <Button
-              accessibilityLabel={`${entry().depth === 0 ? "打开" : "选择"}相册：${entry().album.name}`}
-              class="absolute rounded-xl overflow-hidden bg-neutral-200" style={{
-                width: `${78 - entry().depth * 5}%`, aspectRatio: 1, top: `${16 - entry().depth * 3}%`,
-                boxShadow: "0 3px 10px rgba(0,0,0,0.22)"
-              }} onPress={() => { if (entry().depth === 0) openAlbum(entry().album.id); else albumId.set(entry().album.id); }}>
-              <If when={!!entry().album.coverId}><Image src={photo(entry().album.coverId ?? "")?.url ?? ""} style={{width:"100%",height:"100%",objectFit:"cover"}} /></If>
-            </Button>}</Each>
-          </View>
-          <Text class="text-2xl font-bold dark:text-white">{album()?.name ?? ""}</Text>
-          <Text class="text-neutral-500">{albumCount(ids(), photo)}</Text>
-          <View class="flex-row gap-2">
-            <Action label="上一本" run={() => stepAlbum(-1)} disabled={album()?.id === library().albums[0]?.id} />
-            <Action label="打开" run={() => { albumId.set(album()?.id ?? ""); page.set("album"); }} />
-            <Action label="下一本" run={() => stepAlbum(1)} disabled={album()?.id === library().albums[library().albums.length - 1]?.id} />
-          </View>
-        </View>}>
+        <If when={useList()}>
           <Scroll testID="mobile-album-list" class="flex-1"><View class="gap-2">
             <Each of={library().albums} key={item => item.id}>{item => <Button
               accessibilityLabel={`${item().name}，${albumCount(item().photoIds, photo)}`} onPress={() => openAlbum(item().id)}

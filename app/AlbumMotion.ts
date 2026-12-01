@@ -1,3 +1,4 @@
+import { activationEase, perspectiveZoom, returnPresentation } from "./ShopifyMotion";
 import { Easing, reduceMotion, type AnimatedValue } from "nsh";
 
 // Timings and curves of the album shelf at shopify.com/editions, in milliseconds.
@@ -24,8 +25,8 @@ export const spine = { width: 33, height: 301, lift: 18, fall: 300 };
 export const thickness = spine.width / spine.height;
 // Cabinet CD jewel case transition: immediate pull-out feedback, overlapping lift/forward/turn/scale,
 // soft weighted deceleration with no bounce, and proportional interruptible reversal.
-export const takeMs = 780;
-export const putBackMs = 680;
+export const takeMs = 700;
+export const putBackMs = 700;
 export const calmMs = 160;
 export const out = 0.095;
 const liftCurve = Easing.out(Easing.cubic);
@@ -87,11 +88,7 @@ export function takeOutCase(c: CaseChannels, from: CasePose, clearHeight: number
     { offset: 0.12, value: from.turn * 0.92, easing: glideCurve },
     { offset: 1, value: 0 },
   ], duration);
-  return play(c.scale, [
-    { offset: 0, value: from.scale, easing: liftCurve },
-    { offset: 0.14, value: from.scale + (1 - from.scale) * 0.18, easing: glideCurve },
-    { offset: 1, value: 1 },
-  ], duration);
+  return pullPerspective(c.scale, from.scale, 1, duration);
 }
 
 /** Returns a CD jewel case continuously from its current pose back into its shelf slot. */
@@ -119,7 +116,7 @@ export function putBackCase(c: CaseChannels, from: CasePose, home: { x: number; 
   } else {
     c.y.timing(home.y, { duration, easing: returnCurve });
   }
-  return c.scale.timing(home.scale, { duration, easing: returnCurve });
+  return pullPerspective(c.scale, from.scale, home.scale, duration);
 }
 
 /** Moves a value along the pull-out curve: a cubic ease-in over the first 30%, then a cubic ease-out. */
@@ -143,4 +140,18 @@ export function lean(rx: AnimatedValue, ry: AnimatedValue, at: { x: number; y: n
 export function settle(rx: AnimatedValue, ry: AnimatedValue) {
   rx.timing(0, { duration: dropMs * 2, easing: outQuart });
   ry.timing(0, { duration: dropMs * 2, easing: outQuart });
+}
+
+export function pullPerspective(value: AnimatedValue, from: number, to: number, duration = pullMs): Ended {
+  if (reduceMotion()) { value.set(to); return Promise.resolve({ finished: true }); }
+  return value.keyframes(Array.from({ length: 61 }, (_, i) => ({
+    offset: i / 60, value: from * perspectiveZoom(activationEase(i / 60), to / from), easing: Easing.linear,
+  })), { duration });
+}
+export function returnChrome(value: AnimatedValue, initial: number, backdrop = false): Ended {
+  if (reduceMotion()) return value.timing(0, { duration: calmMs });
+  return value.keyframes(Array.from({ length: 49 }, (_, i) => {
+    const state = returnPresentation(i / 48 * 760, initial);
+    return { offset: i / 48, value: backdrop ? state.backdrop : state.chrome * initial, easing: Easing.linear };
+  }), { duration: 760 });
 }

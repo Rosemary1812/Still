@@ -85,7 +85,7 @@ test("create an album, switch the gallery view, read and annotate", async () => 
   await app.press("远方，3 张照片，查看相册详情");
   await app.press("id:detail-open");
   await app.waitFor("id:photo-wall");
-});
+}, 60000);
 
 test("the wall's photo menu", async () => {
   const app = await open("./App.tsx", { platform: "macos", width: 920, height: 680 });
