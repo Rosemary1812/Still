@@ -4,7 +4,9 @@ import { MotionMedia } from "./MotionMedia";
 import { cleanup, computed, effect, Image, keymap, Scroll, signal, Text, untracked, View, type InputRef, type InputStyle, type ScrollRef, type Signal } from "nsh";
 import { Button, Input } from "nsh/base";
 import { Photos } from "contactsheet/native";
-import { fade, Icon, onPhoto, onPhotoFaint, onPhotoMuted, pill, Quiet, serif, stage } from "./AlbumControls";
+import { fade, IconButton, onPhoto, onPhotoFaint, onPhotoMuted, pill, Quiet, serif, stage } from "./AlbumControls";
+import { Icon } from "./Icons";
+import { glassInk } from "./Controls";
 import { Artwork } from "./Gallery";
 import type { Library, Photo } from "./DesktopState";
 
@@ -17,7 +19,7 @@ const fieldFocus = { backgroundColor: "rgba(255,255,255,0.09)" };
 const thumb = 46, thumbGap = 6;
 
 // Notes are written where they are read. They save themselves, so the page has no edit mode.
-function Notes(p: { app: Library; focusedNote: Signal<InputRef | null>; fail: (message: string) => void; cover: (photo: Photo) => void; remove: (photo: Photo) => void }) {
+function Notes(p: { app: Library; focusedNote: Signal<InputRef | null>; fail: (message: string) => void; cover: (photo: Photo) => void; menu: (photo: Photo, at: { x: number; y: number }) => void }) {
   const title = signal(""), description = signal(""), date = signal(""), location = signal("");
   const saved = signal(false);
   let owner = "";
@@ -80,9 +82,18 @@ function Notes(p: { app: Library; focusedNote: Signal<InputRef | null>; fail: (m
     <View style={{ height: 0.5, backgroundColor: "rgba(255,255,255,0.16)" }} />
     <Input testID="reader-story" accessibilityLabel="旁注" placeholder={`写下${thisItem(p.app.photo())}的故事…`} multiline value={description()} onChange={e => edit(description, e.value)} ref={r => (storyInput = r)} {...bind(() => storyInput)}
       style={{ ...field, flex: 1, minHeight: 60, paddingVertical: 6, fontSize: 14.5, lineHeight: 23 }} hoverStyle={fieldHover} focusStyle={fieldFocus} />
-    <View style={{ flexDirection: "row", gap: 8 }}>
-      <Quiet id="photo-cover" label={isCover() ? "相册封面" : "设为封面"} disabled={isCover()} onPress={() => { const photo = p.app.photo(); if (photo) p.cover(photo); }} />
-      <Quiet id="photo-remove" label="移除" danger onPress={() => { const photo = p.app.photo(); if (photo) p.remove(photo); }} />
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+      <If when={isCover()} else={<Quiet id="photo-cover" label="设为封面" onPress={() => { const photo = p.app.photo(); if (photo) p.cover(photo); }} />}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 5, paddingVertical: 6 }}>
+          <Icon name="check" size={13} color={onPhotoMuted} />
+          <Text testID="photo-cover-status" style={{ color: onPhotoMuted, fontSize: 12 }}>相册封面</Text>
+        </View>
+      </If>
+      <View style={{ flex: 1 }} />
+      <IconButton id="photo-more" label="照片操作" icon="more" color={onPhotoMuted} onPress={async anchor => {
+        const photo = p.app.photo(), at = await anchor();
+        if (photo && at) p.menu(photo, at);
+      }} />
     </View>
   </View>;
 }
@@ -90,13 +101,13 @@ function Notes(p: { app: Library; focusedNote: Signal<InputRef | null>; fail: (m
 function Arrow(p: { id: string; label: string; icon: "previous" | "next"; shown: boolean; onPress: () => void }) {
   return <Button testID={p.id} accessibilityLabel={p.label} onPress={p.onPress}
     style={{ ...pill, ...fade, position: "absolute", top: "50%", marginTop: -19, [p.icon === "next" ? "right" : "left"]: 14, width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center", opacity: p.shown ? 1 : 0 }}
-    hoverStyle={{ backgroundColor: "rgba(70,66,63,0.6)" }} activeStyle={{ opacity: 0.7 }} focusVisibleStyle={{ borderColor: "#9cc4fb", borderWidth: 2, opacity: 1 }}>
-    <Icon name={p.icon} size={17} />
+    hoverStyle={{ backgroundColor: "rgba(128,128,128,0.12)" }} activeStyle={{ opacity: 0.7 }} focusVisibleStyle={{ borderColor: "#9cc4fb", borderWidth: 2, opacity: 1 }}>
+    <Icon name={p.icon} size={17} color={glassInk()} />
   </Button>;
 }
 
 // The photograph is the page: a print on a stage lit by its own colors, its notes beside it.
-export function Reader(p: { app: Library; focusedNote: Signal<InputRef | null>; width: number; fail: (message: string) => void; cover: (photo: Photo) => void; remove: (photo: Photo) => void; menu: (photo: Photo, at: { x: number; y: number }) => void }) {
+export function Reader(p: { app: Library; focusedNote: Signal<InputRef | null>; width: number; fail: (message: string) => void; cover: (photo: Photo) => void; menu: (photo: Photo, at: { x: number; y: number }) => void }) {
   const window = currentWindow();
   const room = signal({ width: 600, height: 400 });
   const shapes = signal(new Map<string, number>());
@@ -130,7 +141,7 @@ export function Reader(p: { app: Library; focusedNote: Signal<InputRef | null>; 
         <If when={p.app.index() < p.app.photos().length - 1}><Arrow id="photo-next" label="下一张" icon="next" shown={hovering()} onPress={() => p.app.step(1)} /></If>
       </View>
       <View style={{ width: notesWidth(), paddingRight: 30, paddingLeft: 4, justifyContent: "center" }}>
-        <View style={{ height: Math.min(room().height - 24, Math.max(print().height, 300)) }}><Notes app={p.app} focusedNote={p.focusedNote} fail={p.fail} cover={p.cover} remove={p.remove} /></View>
+        <View style={{ height: Math.min(room().height - 24, Math.max(print().height, 300)) }}><Notes app={p.app} focusedNote={p.focusedNote} fail={p.fail} cover={p.cover} menu={p.menu} /></View>
       </View>
     </View>
     <Scroll horizontal ref={r => (strip = r)} scrollbar={false} style={{ height: 70, flexGrow: 0 }} contentStyle={{ flexDirection: "row", alignItems: "center", gap: thumbGap, paddingHorizontal: stripInset(), paddingBottom: 6 }}>

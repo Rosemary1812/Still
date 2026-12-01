@@ -5,7 +5,7 @@ import { cleanup, computed, createAnimatedValue, effect, Image, keymap, platform
 import { Menu } from "nsh/desktop";
 import { Button } from "nsh/base";
 import { calmMs, camera, closeUp, dropMs, inQuart, introMs, lean, liftMs, out, outQuart, pull, pullMs, putBackCase, putBackMs, recline, rise, scaledMs, settle, spine, spineSpring, staggerMs, takeMs, takeOutCase, thickness } from "./AlbumMotion";
-import { Action, centered, GlassButton, Hint, toolbarGlass, ink, muted, row } from "./Controls";
+import { Action, centered, GlassButton, Hint, toolbarGlass, glassInk, ink, muted, row } from "./Controls";
 import type { Album, Library, Photo } from "./DesktopState";
 
 type Rect = { x: number; y: number; width: number; height: number };
@@ -23,8 +23,8 @@ export function Artwork(p: { photo?: Photo; fit?: "contain" | "cover"; light?: b
 }
 export function Switcher(p: { app: Library; prefix: string }) {
   return <View style={{ ...row, ...toolbarGlass, padding: 2, gap: 1 }}>
-    <GlassButton label="相册墙" icon="grid" id={`${p.prefix}-wall`} segment darkInk selected={p.app.library().viewMode === "wall"} onPress={() => p.app.changeView("wall")} />
-    <GlassButton label="唱片柜" icon="cabinet" id={`${p.prefix}-cabinet`} segment darkInk selected={p.app.library().viewMode === "cabinet"} onPress={() => p.app.changeView("cabinet")} />
+    <GlassButton label="相册墙" icon="grid" id={`${p.prefix}-wall`} segment selected={p.app.library().viewMode === "wall"} onPress={() => p.app.changeView("wall")} />
+    <GlassButton label="唱片柜" icon="cabinet" id={`${p.prefix}-cabinet`} segment selected={p.app.library().viewMode === "cabinet"} onPress={() => p.app.changeView("cabinet")} />
   </View>;
 }
 const pill: ViewStyle = { height: 30, paddingHorizontal: 15, borderRadius: 15, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(246,246,245,0.92)" };
@@ -447,9 +447,9 @@ function Detail(p: {
       </If>
     </View>
     <View style={{ position: "absolute", left: 0, right: 0, top: top() + side() + actionGap(), alignItems: "center", opacity: action, pointerEvents: p.entry.closing() ? "none" : "box-none" }}>
-      <Button testID={p.entry.closing() ? undefined : "detail-open"} accessibilityLabel="打开相册" onPress={() => p.app.openAlbum(f.album.id)} style={{ ...pill, height: 38, borderRadius: 19, paddingHorizontal: 22, backgroundColor: "#1f1e1c" }} hoverStyle={{ backgroundColor: "#3a3835" }} focusVisibleStyle={{ borderWidth: 2, borderColor: "#87b5f4" }}><Text style={{ color: "#fff", fontSize: 13 }}>打开相册</Text></Button>
+      <Button testID={p.entry.closing() ? undefined : "detail-open"} accessibilityLabel="打开相册" onPress={() => p.app.openAlbum(f.album.id)} style={{ ...toolbarGlass, height: 36, borderRadius: 18, paddingHorizontal: 22, alignItems: "center", justifyContent: "center" }} hoverStyle={{ backgroundColor: "rgba(128,128,128,0.12)" }} focusVisibleStyle={{ borderWidth: 2, borderColor: "#87b5f4" }}><Text style={{ color: glassInk(), fontSize: 13, fontWeight: "500" }}>打开相册</Text></Button>
     </View>
-    <View style={{ position: "absolute", top: 6, right: 10, opacity: action }}><GlassButton darkInk icon="close" id={p.entry.closing() ? `detail-closing-${f.album.id}` : "detail-close"} label="放回" onPress={dismiss} /></View>
+    <View style={{ position: "absolute", top: 6, right: 10, opacity: action }}><GlassButton icon="close" id={p.entry.closing() ? `detail-closing-${f.album.id}` : "detail-close"} label="放回" onPress={dismiss} /></View>
   </View>;
 }
 export function Gallery(p: { app: Library }) {
@@ -498,7 +498,7 @@ export function Gallery(p: { app: Library }) {
         <Text style={{ marginLeft: platform.os === "macos" ? 70 : 8, fontSize: 19, fontWeight: "700", fontFamily: "Georgia", color: ink }}>Still</Text>
       </View>
       <Switcher app={p.app} prefix="home" />
-      <View style={{ ...row, flex: 1, justifyContent: "flex-end", pointerEvents: "box-none" }}><GlassButton darkInk icon="plus" id="home-add" label="添加相册" onPress={() => p.app.panel.set("create")} /></View>
+      <View style={{ ...row, flex: 1, justifyContent: "flex-end", pointerEvents: "box-none" }}><GlassButton icon="plus" id="home-add" label="添加相册" onPress={() => p.app.panel.set("create")} /></View>
     </View>
     <Each of={flights()} key={entry => entry.flight.album.id}>
       {entry => <Detail app={p.app} entry={entry()} width={size().width} height={size().height} origin={origin} measureOrigin={measureOrigin} hasOtherActive={() => flights().some(o => o !== entry() && !o.closing())} remove={() => removeFlight(entry().flight.album.id)} />}
