@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+set -euo pipefail
+repo="$(git rev-parse --show-toplevel)"
+: "${STILL_VERIFY_RUN:?Set STILL_VERIFY_RUN to a new, disposable directory outside your real library}"
+mkdir -p "$STILL_VERIFY_RUN"
+run="$(cd "$STILL_VERIFY_RUN" && pwd)"
+if [[ -e "$run/library" || -e "$run/server-library" || -e "$run/StillVerify.app" ]]; then
+  echo 'Run directory already contains verification state; choose a new directory.' >&2
+  exit 1
+fi
+mkdir -p "$run/library" "$run/server-library" "$run/evidence"
+server_pid='' wrapper_pid=''
+cleanup() {
+  trap - EXIT INT TERM
+  [[ -z "$wrapper_pid" ]] || kill "$wrapper_pid" 2>/dev/null || true
+  [[ -z "$server_pid" ]] || kill "$server_pid" 2>/dev/null || true
+  [[ -z "$wrapper_pid" ]] || wait "$wrapper_pid" 2>/dev/null || true
+  [[ -z "$server_pid" ]] || wait "$server_pid" 2>/dev/null || true
+  rm -rf "$run/library" "$run/server-library" "$run/StillVerify.app"
+  echo "Evidence remains in $run/evidence"
+}
+trap cleanup EXIT INT TERM
+# NSH may replace an existing session on an explicitly supplied port. Choose
+# an ephemeral local port instead of its usual development port.
+port="$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1]); s.close()')"
+cd "$repo"
+STILL_LIBRARY_DIR="$run/server-library" scripts/still run macos --port "$port" >"$run/evidence/server.log" 2>&1 &
+server_pid=$!
+echo "$server_pid" >"$run/evidence/server.pid"
+host="$repo/app/target/debug/nsh-app-contactsheet-native-macos-host"
+for ((i=0; i<1800; i++)); do
+  if ! kill -0 "$server_pid" 2>/dev/null; then
+    echo "NSH exited before becoming ready; see $run/evidence/server.log" >&2; exit 1
+  fi
+  if [[ -x "$host" ]] && grep -q 'connected, build' "$run/evidence/server.log"; then break; fi
+  sleep 1
+done
+if ! grep -q 'connected, build' "$run/evidence/server.log"; then
+  echo "Timed out waiting for NSH; see $run/evidence/server.log" >&2; exit 1
+fi
+mkdir -p "$run/StillVerify.app/Contents/MacOS"
+cp "$host" "$run/StillVerify.app/Contents/MacOS/StillVerify"
+cat > "$run/StillVerify.app/Contents/Info.plist" <<'PLIST'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict><key>CFBundleName</key><string>StillVerify</string><key>CFBundleIdentifier</key><string>local.still.verify</string><key>CFBundleExecutable</key><string>StillVerify</string><key>CFBundlePackageType</key><string>APPL</string></dict></plist>
+PLIST
+STILL_LIBRARY_DIR="$run/library" "$run/StillVerify.app/Contents/MacOS/StillVerify" --dev-server "ws://127.0.0.1:$port/ws" --name StillVerify --app-id local.still.verify -ApplePersistenceIgnoreState YES >"$run/evidence/window.log" 2>&1 &
+wrapper_pid=$!
+echo "$wrapper_pid" >"$run/evidence/window.pid"
+printf 'Server PID %s, window PID %s, port %s. Drive local.still.verify; Ctrl-C when finished.\n' "$server_pid" "$wrapper_pid" "$port"
+wait "$wrapper_pid"

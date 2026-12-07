@@ -6,11 +6,11 @@ Create a named album, open it, return to the home screen, and switch between alb
 
 ## How to get to it (user POV)
 
-On an empty home screen choose 新建相册; on a populated home screen choose 添加相册. Enter 相册名称 and choose 创建. Select the album, choose 打开相册, and return using 全部相册.
+On an empty home screen choose 新建相册; on a populated home screen choose 添加相册. Enter 相册名称 and choose 创建. Creation immediately opens the empty album. Return using 全部相册, select the album, and choose 打开相册.
 
 ## Driving it with macOS computer use
 
-Start with a fresh isolated library. Capture the empty state, create an album with a unique name, and capture the resulting screen. Confirm the named album is visible, open it, and return home. Reopen the app with the same isolated library and confirm the album persists. For view mode, use 相册墙 and 唱片柜 and observe each rendered view. Capture evidence of the route and final state.
+Start with a fresh isolated library. Capture the empty state, create an album with a unique name, and capture the resulting screen. Confirm the named album is visible, open it, and return home. While the helper is running, check `sqlite3 "$STILL_VERIFY_RUN/library/library.sqlite3" "SELECT name FROM albums;"` and save the output in `evidence/`. Reopening the entire helper creates a fresh library, so a restart-persistence check needs a separate explicitly retained disposable library. For view mode, use 相册墙 and 唱片柜 and observe each rendered view. Capture evidence of the route and final state.
 
 ## Gotchas
 
