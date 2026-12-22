@@ -1,6 +1,6 @@
 use super::{MediaInput, Prepared, Result, Store, recovery};
 use crate::{ImportPreview, ImportResult, PreviewItem};
-use std::collections::HashMap;
+use std::{collections::HashMap, path::PathBuf};
 use uuid::Uuid;
 
 /// The desktop window owns a single review. Keep the same crash-recoverable
@@ -10,7 +10,7 @@ pub struct ImportDraft {
     stage: recovery::Stage,
     ready: HashMap<String, Prepared>,
     preview: ImportPreview,
-    failed: Vec<MediaInput>,
+    failed: HashMap<PathBuf, MediaInput>,
     exports: Vec<tempfile::TempDir>,
 }
 
@@ -21,7 +21,7 @@ impl ImportDraft {
             stage: recovery::Stage::create(&store.root, &mut store.db)?,
             ready: HashMap::new(),
             preview: ImportPreview::default(),
-            failed: Vec::new(),
+            failed: HashMap::new(),
             exports: Vec::new(),
         })
     }
@@ -44,7 +44,7 @@ impl ImportDraft {
                 WHERE p.digest=?1 AND m.album=?2)",
         )?;
         let files = if retry {
-            std::mem::take(&mut self.failed)
+            self.failed.values().cloned().collect()
         } else {
             files
         };
@@ -53,6 +53,14 @@ impl ImportDraft {
         }
         self.preview.repeated.clear();
         for input in files {
+            // Selecting the same unreadable file twice should still offer one retry.
+            // Remove its pending error only after it has actually staged.
+            let source = match &input {
+                MediaInput::Photo(path) => path,
+                MediaInput::Video { file, .. } => file,
+                MediaInput::Live { still, .. } => still,
+            }
+            .clone();
             let prepared = input
                 .clone()
                 .validate()
@@ -65,10 +73,11 @@ impl ImportDraft {
                     continue;
                 }
                 Err(_) => {
-                    self.failed.push(input);
+                    self.failed.insert(source, input);
                     continue;
                 }
             };
+            self.failed.remove(&source);
             if self.ready.contains_key(&asset.digest) {
                 self.preview.repeated.push(asset.digest);
                 continue;
@@ -165,6 +174,13 @@ mod tests {
             (preview.items.len(), preview.repeated.len(), preview.skipped),
             (1, 1, 1)
         );
+        let repeated = draft.extend(
+            &store,
+            vec![MediaInput::Photo(missing.clone())],
+            false,
+            None,
+        )?;
+        assert_eq!(repeated.skipped, 1);
         // A retry can read the file now but still fail to stage it.
         fs::write(&missing, include_bytes!("../../../video-placeholder.png"))?;
         let media = draft.stage.path().join("media");
