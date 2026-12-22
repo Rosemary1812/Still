@@ -6,7 +6,7 @@ Open an imported item, navigate the reader, edit title and note, and check persi
 
 ## How to get to it (user POV)
 
-Open an album containing a disposable image and choose its thumbnail. The reader provides 标题 and 旁注 fields.
+Open an album containing a disposable image and choose its thumbnail. Check that the photo has no empty form beside it. Choose 写旁注 or 编辑旁注 below the photo to reveal 标题 and 旁注, then choose 完成 to read the caption.
 
 ## Driving it with macOS computer use
 

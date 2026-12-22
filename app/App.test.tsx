@@ -8,31 +8,37 @@ test("create an album, switch the gallery view, read and annotate", async () => 
     await app.press("id:detail-close");
     await app.waitUntil(() => !app.shows("id:album-detail"));
   }
+  const selection = new URL("./native/tests/picker-fixtures", import.meta.url).href.replace(/^asset:/, "file://");
   await app.press("id:home-add");
-  // One Escape closes the panel, though the name field holds the focus.
+  await app.waitFor("id:album-panel");
+  expect(app.shows("id:album-name")).toBe(false);
+  await app.dropFiles("id:album-panel", [selection]);
+  await app.waitFor("id:album-name");
   await app.type("id:album-name", "不要了");
   await app.keyboard.press("escape");
   await app.waitUntil(() => !app.shows("id:album-panel"));
+  expect(app.shows("不要了，2 张照片，查看相册详情")).toBe(false);
+
   await app.press("id:home-add");
+  expect(app.shows("id:album-name")).toBe(false);
+  await app.dropFiles("id:album-panel", [selection]);
+  // One unreadable file does not cost the rest of the selection.
+  await app.waitFor("1 项无法读取");
   await app.type("id:album-name", "旅行相册");
   await app.press("id:save-album");
-  // A new album opens on its own page; nothing covers it.
-  await app.waitFor("id:album-empty");
-  expect(app.shows("id:album-panel")).toBe(false);
-  const selection = new URL("./native/tests/picker-fixtures", import.meta.url).href.replace(/^asset:/, "file://");
-  await app.dropFiles("id:album-empty", [selection]);
   await app.waitFor("id:photo-wall");
-  // One unreadable file is reported and does not cost the rest of the selection.
-  await app.waitFor("已添加 2 项，1 个文件无法读取");
+  expect(app.shows("id:album-panel")).toBe(false);
   await app.press("id:album-add");
-  expect(app.menu()?.map(item => item.label)).toEqual(["从文件选择…", "从 Apple 照片选择…"]);
-  await app.closeMenu();
+  await app.waitFor("id:import-tray");
+  await app.press("id:close-panel");
+  await app.waitUntil(() => !app.shows("id:import-tray"));
 
   await app.press("id:album-read");
   await app.waitFor("01 / 2");
   await app.press("id:album-add");
-  expect(app.menu()?.map(item => item.label)).toEqual(["从文件选择…", "从 Apple 照片选择…"]);
-  await app.closeMenu();
+  await app.waitFor("id:import-tray");
+  await app.press("id:close-panel");
+  await app.waitUntil(() => !app.shows("id:import-tray"));
   await app.keyboard.press("right");
   await app.waitFor("02 / 2");
   // No empty fields until the reader chooses to write.
@@ -64,9 +70,19 @@ test("create an album, switch the gallery view, read and annotate", async () => 
   // Dropped files and folders are imported; photos the album holds are not added twice.
   const folder = new URL("./native/tests/fixtures", import.meta.url).href.replace(/^asset:/, "file://");
   await app.dropFiles("id:photo-reader", [folder]);
+  await app.waitFor("id:remove-import-0");
+  await app.press("id:remove-import-0");
+  await app.press("id:close-panel");
+  await app.waitUntil(() => !app.shows("id:import-tray"));
+  await app.waitFor("02 / 2");
+  await app.dropFiles("id:photo-reader", [folder]);
+  await app.waitFor("id:remove-import-0");
+  await app.press("id:confirm-import");
   await app.waitFor("02 / 4");
   await app.dropFiles("id:photo-reader", [folder]);
-  await app.waitFor("2 项已在相册中");
+  await app.waitFor("已跳过 2 项重复内容");
+  await app.press("id:close-panel");
+  await app.waitUntil(() => !app.shows("id:import-tray"));
 
   // Removing a photo asks with the system's alert.
   let asked = "";
@@ -94,11 +110,15 @@ test("create an album, switch the gallery view, read and annotate", async () => 
 test("the wall's photo menu", async () => {
   const app = await open("./App.tsx", { platform: "macos", width: 920, height: 680 });
   await app.press("id:home-add");
-  expect(app.enabled("id:save-album")).toBe(false);
+  const selection = new URL("./native/tests/fixtures/first.png", import.meta.url).href.replace(/^asset:/, "file://");
+  await app.dropFiles("id:album-panel", [selection]);
+  await app.waitFor("id:remove-import-0");
+  await app.press("id:remove-import-0");
+  await app.waitUntil(() => !app.shows("id:album-name"));
+  await app.dropFiles("id:album-panel", [selection]);
+  await app.waitFor("id:album-name");
   await app.type("id:album-name", "一页");
   await app.submit("id:album-name");
-  const selection = new URL("./native/tests/fixtures/first.png", import.meta.url).href.replace(/^asset:/, "file://");
-  await app.dropFiles("id:album-empty", [selection]);
   await app.waitFor("id:photo-wall");
   await app.rightClick("label:查看照片 1 >> nth=0");
   expect(app.menu()?.map(item => item.label)).toEqual(["查看照片", "已是相册封面", "从相册移除…"]);
@@ -113,9 +133,12 @@ test("cabinet detail handles mid-animation close, rapid switching, and compact w
   const app = await open("./App.tsx", { platform: "macos", width: 620, height: 540 });
   async function createAlbum(name: string) {
     await app.press("id:home-add");
+    const photo = new URL("./native/tests/fixtures/first.png", import.meta.url).href.replace(/^asset:/, "file://");
+    await app.dropFiles("id:album-panel", [photo]);
+    await app.waitFor("id:album-name");
     await app.type("id:album-name", name);
     await app.press("id:save-album");
-    await app.waitFor("id:album-empty");
+    await app.waitFor("id:photo-wall");
     await app.press("id:album-back");
   }
   await createAlbum("第一张");
@@ -124,17 +147,17 @@ test("cabinet detail handles mid-animation close, rapid switching, and compact w
   await app.waitFor("id:gallery-cabinet");
 
   // Mid-animation close via Escape settles cleanly.
-  await app.press("第一张，0 张照片，查看相册详情");
+  await app.press("第一张，1 张照片，查看相册详情");
   await app.waitFor("id:album-detail");
   await app.keyboard.press("escape");
   await app.waitUntil(() => !app.shows("id:album-detail"));
 
   // Rapid switching: dismiss first album and immediately open second album.
-  await app.press("第一张，0 张照片，查看相册详情");
+  await app.press("第一张，1 张照片，查看相册详情");
   await app.waitFor("id:detail-close");
   await app.press("id:detail-close");
-  await app.press("第二张，0 张照片，查看相册详情");
+  await app.press("第二张，1 张照片，查看相册详情");
   await app.waitFor("id:detail-open");
   await app.press("id:detail-open");
-  await app.waitFor("id:album-empty");
+  await app.waitFor("id:photo-wall");
 });

@@ -6,7 +6,8 @@ import { Photos } from "contactsheet/native";
 import { Action, centered, row } from "./Controls";
 import { makeLibrary, type Library } from "./DesktopState";
 import { Gallery } from "./Gallery";
-import { Annotation, card, dim, Heading, Panels } from "./Panels";
+import { Annotation, card, dim, Heading } from "./Panels";
+import { ImportReview } from "./ImportReview";
 import { Reading } from "./Reading";
 import icon from "./assets/tray.svg";
 
@@ -87,6 +88,6 @@ export function DesktopApp() {
   ] }); });
   cleanup(() => Tray.set(null));
   return <View style={{ flex: 1 }}><If when={app.reading() === "home"} else={<Reading app={app} />}><Gallery app={app} /></If>
-    <Panels app={app} /><If when={app.error() && app.panel() === "none"}><View style={{ ...row, padding: 10, backgroundColor: "#f8e4e1" }}><Text style={{ flex: 1, color: "#863a30" }}>{app.error()}</Text><Action label="关闭" onPress={() => app.error.set("")} /></View></If>
+    <If when={app.panel() !== "none"}><ImportReview app={app} /></If><If when={app.error() && app.panel() === "none"}><View style={{ ...row, padding: 10, backgroundColor: "#f8e4e1" }}><Text style={{ flex: 1, color: "#863a30" }}>{app.error()}</Text><Action label="关闭" onPress={() => app.error.set("")} /></View></If>
   </View>;
 }

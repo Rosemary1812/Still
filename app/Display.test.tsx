@@ -15,13 +15,14 @@ test("closing the display pauses the player and resuming reopens the movie", asy
 test("video controls keep album shortcuts while note fields keep cursor keys", async () => {
   const app = await open("./App.tsx", { platform: "macos", width: 920, height: 680 });
   await app.press("id:home-add");
-  await app.type("id:album-name", "视频翻阅测试");
-  await app.press("id:save-album");
   const files = [
     "./native/tests/fixtures/first.png",
     "../toolchain/nsh/crates/nsh-platform-macos/tests/host/clip.mp4",
   ].map(path => new URL(path, import.meta.url).href.replace(/^asset:/, "file://"));
-  await app.dropFiles("id:album-empty", files);
+  await app.dropFiles("id:album-panel", files);
+  await app.waitFor("id:album-name");
+  await app.type("id:album-name", "视频翻阅测试");
+  await app.press("id:save-album");
   await app.waitFor("id:photo-wall");
   await app.press("id:album-read");
   await app.keyboard.press("right");

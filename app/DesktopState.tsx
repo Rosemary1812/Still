@@ -5,7 +5,7 @@ import { Photos } from "contactsheet/native";
 export type Album = ReturnType<typeof Photos.library>["albums"][number];
 export type Photo = ReturnType<typeof Photos.library>["photos"][number];
 export type GalleryMode = "wall" | "cabinet";
-export type Panel = "none" | "create";
+export type Panel = "none" | "create" | "append";
 
 export function makeLibrary() {
   const library = signal<ReturnType<typeof Photos.library>>({ albums: [], photos: [], viewMode: "cabinet" });
@@ -14,6 +14,13 @@ export function makeLibrary() {
   const photoID = signal("");
   const reading = signal<"home" | "wall" | "book">("home");
   const panel = signal<Panel>("none");
+  const dropped = signal<string[]>([]);
+  const imported = signal("");
+  function review(uris: string[] = []) {
+    if (panel() !== "none" || busy()) return;
+    dropped.set(uris);
+    panel.set(reading() === "home" ? "create" : "append");
+  }
   const error = signal("");
   command(refresh);
   const busy = signal(false);
@@ -33,6 +40,6 @@ export function makeLibrary() {
   function step(delta: number) { const target = photos()[index() + delta]; if (target) photoID.set(target.id); }
   function control(fn: () => void) { command(() => { fn(); player.set(Photos.snapshot()); }); }
   function cover(a: Album) { return photoMap().get(a.coverId ?? a.photoIds[0] ?? ""); }
-  return { library, player, count, albumID, photoID, reading, panel, error, busy, album, photos, photo, index, cover, refresh, command, mutate, changeView, openAlbum, home, select, step, control };
+  return { review, dropped, imported, library, player, count, albumID, photoID, reading, panel, error, busy, album, photos, photo, index, cover, refresh, command, mutate, changeView, openAlbum, home, select, step, control };
 }
 export type Library = ReturnType<typeof makeLibrary>;
