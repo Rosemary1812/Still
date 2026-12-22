@@ -6,7 +6,7 @@ Create a named album, open it, return to the home screen, and switch between alb
 
 ## How to get to it (user POV)
 
-On an empty home screen choose 新建相册; on a populated home screen choose 添加相册. Enter 相册名称 and choose 创建. Creation immediately opens the empty album. Return using 全部相册, select the album, and choose 打开相册.
+On an empty home screen choose 新建相册; on a populated home screen choose 添加相册. Drop two sample photos into the review, remove one, enter 相册名称 and choose 创建相册. The new album opens with the retained photo as its cover. Repeat with 取消 and verify that no empty album was created. Return using 全部相册, select the album, and choose 打开相册.
 
 ## Driving it with macOS computer use
 

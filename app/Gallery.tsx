@@ -493,8 +493,8 @@ export function Gallery(p: { app: Library }) {
       flights.set([...flights(), { flight: next, closing: signal(false) }]);
     },
   };
-  return <View ref={r => { root = r; }} style={{ flex: 1, backgroundColor: "#f8f8f7" }} onLayout={e => size.set({ width: Math.max(200, e.bounds.size.width), height: Math.max(200, e.bounds.size.height) })}>
-    <If when={p.app.library().albums.length > 0} else={<View style={centered}><Text style={{ color: ink, fontSize: 24, fontFamily: "Georgia" }}>创建第一本相册</Text><Text style={{ color: muted, fontSize: 14 }}>把照片和旁边的故事收在一起。</Text><Action label="新建相册" onPress={() => p.app.panel.set("create")} /></View>}>
+  return <View onFileDrop={e => { if (!flights().length) p.app.review(e.uris); }} ref={r => { root = r; }} style={{ flex: 1, backgroundColor: "#f8f8f7" }} onLayout={e => size.set({ width: Math.max(200, e.bounds.size.width), height: Math.max(200, e.bounds.size.height) })}>
+    <If when={p.app.library().albums.length > 0} else={<View style={centered}><Text style={{ color: ink, fontSize: 24, fontFamily: "Georgia" }}>创建第一本相册</Text><Text style={{ color: muted, fontSize: 14 }}>把照片和旁边的故事收在一起。</Text><Action label="新建相册" onPress={() => p.app.review()} /></View>}>
       <If when={p.app.library().viewMode === "wall"} else={<Cabinet app={p.app} width={size().width} height={size().height} stage={stage} />}><Wall app={p.app} width={size().width} height={size().height} stage={stage} /></If>
     </If>
     <View style={{ ...row, position: "absolute", top: 6, left: 10, right: 10, justifyContent: "space-between", pointerEvents: "box-none" }}>
@@ -502,7 +502,7 @@ export function Gallery(p: { app: Library }) {
         <Text style={{ marginLeft: platform.os === "macos" ? 70 : 8, fontSize: 19, fontWeight: "700", fontFamily: "Georgia", color: ink }}>Still</Text>
       </View>
       <Switcher app={p.app} prefix="home" />
-      <View style={{ ...row, flex: 1, justifyContent: "flex-end", pointerEvents: "box-none" }}><GlassButton icon="plus" id="home-add" label="添加相册" onPress={() => p.app.panel.set("create")} /></View>
+      <View style={{ ...row, flex: 1, justifyContent: "flex-end", pointerEvents: "box-none" }}><GlassButton icon="plus" id="home-add" label="添加相册" onPress={() => p.app.review()} /></View>
     </View>
     <Each of={flights()} key={entry => entry.flight.album.id}>
       {entry => <Detail app={p.app} entry={entry()} width={size().width} height={size().height} origin={origin} measureOrigin={measureOrigin} hasOtherActive={() => flights().some(o => o !== entry() && !o.closing())} remove={() => removeFlight(entry().flight.album.id)} />}

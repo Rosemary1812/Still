@@ -1,16 +1,15 @@
-import { importSummary, mediaName, thisItem } from "./MediaLabels";
+import { mediaName, thisItem } from "./MediaLabels";
 import { cleanup, colorScheme, effect, keymap, platform, reduceMotion, signal, Text, View, type InputRef, type ViewStyle } from "nsh";
 import { AlertDialog, Button, Input } from "nsh/base";
 import { currentWindow, Menu } from "nsh/desktop";
 import { Photos } from "contactsheet/native";
-import { type Anchor, fade, IconButton, onPhoto, onPhotoMuted, pill, Quiet, serif, stage } from "./AlbumControls";
+import { fade, IconButton, onPhoto, onPhotoMuted, pill, Quiet, serif, stage } from "./AlbumControls";
 import { Hint, glassInk } from "./Controls";
 import { Icon } from "./Icons";
 import type { Library, Photo } from "./DesktopState";
 import { PhotoWall } from "./PhotoWall";
 import { Reader } from "./Reader";
 
-type Source = "files" | "apple" | string[];
 type Notice = { text: string; problem: boolean };
 const cover: ViewStyle = { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 };
 
@@ -45,18 +44,10 @@ export function Reading(p: { app: Library }) {
   cleanup(() => { clearTimeout(resting); clearTimeout(fading); });
 
   const dropping = signal(false);
-  async function add(source: Source) {
-    if (p.app.busy()) return;
-    const album = p.app.albumID();
-    p.app.busy.set(true);
-    try {
-      const done = source === "files" ? await Photos.addFiles(album) : source === "apple" ? await Photos.addApplePhotos(album) : await Photos.addDropped(album, source);
-      p.app.refresh();
-      const text = importSummary(done);
-      if (text) say(text, !!done.skipped && !done.added && !done.existing);
-    } catch (e) { fail(e); } finally { p.app.busy.set(false); }
-  }
-
+  effect(() => {
+    const message = p.app.imported();
+    if (message) { say(message); p.app.imported.set(""); }
+  });
   const renaming = signal(false);
   const focusedNote = signal<InputRef | null>(null);
   const draft = signal("");
@@ -93,10 +84,6 @@ export function Reading(p: { app: Library }) {
       { label: "从相册移除…", onSelect: () => { remove(photo); } },
     ], at);
   }
-  async function addMenu(anchor?: Anchor) {
-    if (platform.os !== "macos") { add("files"); return; }
-    Menu.popup([{ label: "从文件选择…", onSelect: () => { add("files"); } }, { label: "从 Apple 照片选择…", onSelect: () => { add("apple"); } }], await anchor?.());
-  }
   function read() {
     const photo = p.app.photo() ?? p.app.photos()[0];
     if (photo) p.app.select(photo.id);
@@ -120,19 +107,18 @@ export function Reading(p: { app: Library }) {
     onLayout={e => { width.set(e.bounds.size.width); height.set(e.bounds.size.height); }}
     onMouseMove={() => wake()} onMouseLeave={() => wake(700)}
     onFileDragEnter={() => dropping.set(true)} onFileDragLeave={() => dropping.set(false)}
-    onFileDrop={e => { dropping.set(false); add(e.uris); }}>
+    onFileDrop={e => { dropping.set(false); p.app.review(e.uris); }}>
     <If when={!empty()} else={
       <View testID="album-empty" style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 12 }}>
-        <Button accessibilityLabel="添加照片" onPress={() => { addMenu(); }}
+        <Button accessibilityLabel="添加照片" onPress={() => { p.app.review(); }}
           style={{ width: 128, height: 128, borderRadius: 10, borderWidth: 1.5, borderStyle: "dashed", borderColor: "rgba(255,255,255,0.3)", alignItems: "center", justifyContent: "center", marginBottom: 10 }}
           hoverStyle={{ borderColor: "rgba(255,255,255,0.6)", backgroundColor: "rgba(255,255,255,0.04)" }} focusVisibleStyle={{ borderColor: "#9cc4fb" }}>
           <Icon name="plus" size={26} color="rgba(255,255,255,0.6)" />
         </Button>
         <Text style={{ color: onPhoto, fontSize: 24, fontFamily: serif }}>{name()}</Text>
-        <Text style={{ color: onPhotoMuted, fontSize: 13 }}>这本相册还是空的。把照片、视频或文件夹拖进来，或者：</Text>
+        <Text style={{ color: onPhotoMuted, fontSize: 13 }}>这本相册还是空的。把照片、视频或文件夹拖进来。</Text>
         <View style={{ flexDirection: "row", gap: 8, marginTop: 6 }}>
-          <Quiet id="empty-files" label="从文件选择" filled disabled={p.app.busy()} onPress={() => { add("files"); }} />
-          <If when={platform.os === "macos"}><Quiet id="empty-apple" label="从 Apple 照片选择" disabled={p.app.busy()} onPress={() => { add("apple"); }} /></If>
+          <Quiet id="empty-files" label="选择照片和视频" filled onPress={() => p.app.review()} />
         </View>
       </View>}>
       <If when={onWall()} else={<Reader app={p.app} focusedNote={focusedNote} width={width()} fail={fail} cover={setCover} menu={photoMenu} />}>
@@ -160,7 +146,7 @@ export function Reading(p: { app: Library }) {
       </If>
       <View style={{ flex: 1, flexDirection: "row", justifyContent: "flex-end", gap: 8 }}>
         <View style={{ ...pill, padding: 2 }}>
-          <IconButton id="album-add" label="添加照片、视频或 Live Photo" icon="plus" disabled={p.app.busy()} onPress={anchor => { void addMenu(anchor); }} />
+          <IconButton id="album-add" label="添加照片、视频或 Live Photo" icon="plus" disabled={p.app.busy()} onPress={() => p.app.review()} />
         </View>
         <View style={{ ...pill, flexDirection: "row", alignItems: "center", padding: 2, gap: 1 }}>
           <IconButton id="album-wall" label="照片墙" icon="grid" selected={onWall()} onPress={() => p.app.reading.set("wall")} />
@@ -177,10 +163,10 @@ export function Reading(p: { app: Library }) {
         </View>
       </View>
     </If>
-    <If when={notice() || p.app.busy()}>
+    <If when={notice() && p.app.panel() === "none"}>
       <View style={{ ...cover, top: undefined, bottom: onWall() || empty() ? 24 : 86, alignItems: "center", pointerEvents: "box-none" }}>
         <View testID="album-notice" role="alert" style={{ ...pill, paddingVertical: 8, paddingHorizontal: 16, maxWidth: "80%" }}>
-          <Text style={{ color: notice()?.problem && !p.app.busy() ? colorScheme() === "dark" ? "#ffb1a8" : "#963a39" : glassInk(), fontSize: 12.5 }}>{p.app.busy() ? "正在添加…" : notice()?.text ?? ""}</Text>
+          <Text style={{ color: notice()?.problem ? colorScheme() === "dark" ? "#ffb1a8" : "#963a39" : glassInk(), fontSize: 12.5 }}>{notice()?.text ?? ""}</Text>
         </View>
       </View>
     </If>

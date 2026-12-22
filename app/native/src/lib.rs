@@ -56,6 +56,32 @@ pub struct Imported {
     pub skipped: u32,
 }
 
+#[derive(Clone, JsObject)]
+pub struct PreviewItem {
+    pub id: String,
+    pub url: String,
+    pub kind: String,
+}
+
+#[derive(Clone, Default, JsObject)]
+pub struct ImportPreview {
+    pub items: Vec<PreviewItem>,
+    pub repeated: Vec<String>,
+    pub existing: u32,
+    pub skipped: u32,
+    pub unavailable: u32,
+}
+
+#[derive(Clone, JsObject)]
+pub struct ImportResult {
+    pub album_id: String,
+    pub added: u32,
+    pub existing: u32,
+    pub skipped: u32,
+}
+
+static IMPORT: Mutex<Option<store::ImportDraft>> = Mutex::new(None);
+
 async fn import_selection(
     id: String,
     files: Vec<store::MediaInput>,
@@ -227,6 +253,105 @@ impl Photos {
         .await
         .map_err(|e| e.to_string())?
     }
+    pub async fn stage_import(
+        album_id: String,
+        source: String,
+        uris: Vec<String>,
+    ) -> Result<ImportPreview, String> {
+        let mut unavailable = None;
+        let selection = match source.as_str() {
+            "files" => Some(prepare_files(file_import::pick().await?).await?),
+            "drop" => {
+                let paths = blocking(move || {
+                    let mut paths = Vec::new();
+                    for uri in uris {
+                        dropped_files(dropped_path(&uri), 4, &mut paths);
+                    }
+                    paths
+                })
+                .await
+                .map_err(|e| e.to_string())?;
+                Some(prepare_files(paths).await?)
+            }
+            #[cfg(any(target_os = "macos", target_os = "ios"))]
+            "apple" => {
+                let temp = tempfile::tempdir().map_err(|e| e.to_string())?;
+                let (files, skipped) = macos::pick(temp.path()).await?;
+                if !files.is_empty() || skipped != 0 {
+                    unavailable = Some(skipped);
+                }
+                Some((files, temp))
+            }
+            "retry" => None,
+            _ => return Err("不支持的导入来源".into()),
+        };
+        blocking(move || {
+            let (files, exports) = selection.unzip();
+            let mut slot = IMPORT.lock().unwrap();
+            with_store(|store| {
+                if slot.as_ref().is_none_or(|draft| draft.album != album_id) {
+                    if files.as_ref().is_none_or(Vec::is_empty) && unavailable.is_none() {
+                        return Ok(ImportPreview::default());
+                    }
+                    *slot = Some(store::ImportDraft::new(store, album_id)?);
+                }
+                let draft = slot.as_mut().ok_or("没有待导入的照片")?;
+                let result = draft.extend(
+                    store,
+                    files.unwrap_or_default(),
+                    source == "retry",
+                    unavailable,
+                );
+                // Failed inputs may refer to converted files or posters in this directory.
+                if let Some(dir) = exports {
+                    draft.keep_for_retry(dir);
+                }
+                result
+            })
+        })
+        .await
+        .map_err(|e| e.to_string())?
+    }
+
+    pub fn cancel_import() {
+        *IMPORT.lock().unwrap() = None;
+    }
+
+    pub async fn commit_import(
+        album_id: String,
+        name: String,
+        ids: Vec<String>,
+    ) -> Result<ImportResult, String> {
+        blocking(move || {
+            let mut slot = IMPORT.lock().unwrap();
+            let result = with_store(|store| {
+                let draft = slot
+                    .as_mut()
+                    .filter(|draft| draft.album == album_id)
+                    .ok_or("没有待导入的照片")?;
+                draft.commit(store, &name, ids)
+            })?;
+            *slot = None;
+            drop(slot);
+            let mut state = player().lock().unwrap();
+            if state.album.as_ref() == Some(&result.album_id) {
+                // A refresh error after SQLite committed must not invite a duplicate import.
+                if let Ok((paths, posters)) = with_store(|store| {
+                    Ok((
+                        store.playlist(&result.album_id)?,
+                        store.video_posters(&result.album_id)?,
+                    ))
+                }) {
+                    state.video_posters = posters.into_iter().collect();
+                    state.update(paths);
+                }
+            }
+            Ok(result)
+        })
+        .await
+        .map_err(|e| e.to_string())?
+    }
+
     pub async fn add_files(id: String) -> Result<Imported, String> {
         let paths = file_import::pick().await?;
         let (files, temp) = prepare_files(paths).await?;

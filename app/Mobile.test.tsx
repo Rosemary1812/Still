@@ -19,10 +19,11 @@ test("create an empty album and choose a media source", async () => {
 test("read a local album, rename and navigate the accessible landscape shelf", async () => {
   const seed = await open("./App.tsx", { platform: "macos" });
   await seed.press("id:home-add");
+  const folder = new URL("./native/tests/fixtures", import.meta.url).href.replace(/^asset:/, "file://");
+  await seed.dropFiles("id:album-panel", [folder]);
+  await seed.waitFor("id:album-name");
   await seed.type("id:album-name", "日光");
   await seed.press("id:save-album");
-  const folder = new URL("./native/tests/fixtures", import.meta.url).href.replace(/^asset:/, "file://");
-  await seed.dropFiles("id:album-empty", [folder]);
   await seed.waitFor("id:photo-wall");
   const app = await open("./MobileEntry.tsx", { platform: "ios", width: 844, height: 390 });
   await app.press("label:日光，2 张照片");

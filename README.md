@@ -34,6 +34,6 @@ python3 scripts/migrate-swiftdata.py --destination "$HOME/Library/Application Su
 ## 代码
 
 - `app/App.tsx` 选择桌面或 iPhone 界面。桌面主页有唱片柜与相册墙、相册导入、照片阅读和独立放映窗口。
-- `app/Reading.tsx` 是桌面端打开相册后的页面：`PhotoWall.tsx` 是流动照片墙，`Reader.tsx` 是翻阅页（照片与旁注并排，旁注就地编辑并自动保存）。相册工具栏的「＋」可随时追加照片、视频和 Live Photo，macOS 可选择文件或 Apple 照片图库。照片、视频与文件夹也可直接拖入窗口。移除照片使用系统确认框，结果提示显示在页面底部。
+- `app/Reading.tsx` 是桌面端打开相册后的页面：`PhotoWall.tsx` 是流动照片墙，`Reader.tsx` 是翻阅页（题注放在照片下方，点「写旁注」或「编辑旁注」就地编辑并自动保存）。桌面端的 `ImportReview.tsx` 处理两个入口。首页「＋」先选媒体，核对后命名并创建相册。相册里的「＋」在底部展开托盘，确认后才加入。两个入口都支持拖入照片、视频和文件夹，macOS 还可以从 Apple 照片图库选择。移除照片使用系统确认框，结果提示显示在页面底部。
 - `app/native/` 包含 SQLite 数据模型、媒体导入、播放器与 macOS 系统照片选择器桥接。
 - `scripts/still` 是 Mac 与 iPhone 的开发入口。Windows 验证流程位于 `.github/workflows/windows.yml`。

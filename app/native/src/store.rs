@@ -11,7 +11,7 @@ use uuid::Uuid;
 mod media;
 mod movie;
 mod recovery;
-pub use media::MediaInput;
+pub use media::{ImportDraft, MediaInput};
 pub type ImportCounts = crate::Imported;
 
 pub type Result<T> = std::result::Result<T, Box<dyn std::error::Error + Send + Sync>>;

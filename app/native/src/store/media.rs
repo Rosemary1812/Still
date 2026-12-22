@@ -9,6 +9,10 @@ use std::{
 use tempfile::NamedTempFile;
 use uuid::Uuid;
 
+mod review;
+pub use review::ImportDraft;
+
+#[derive(Clone)]
 pub enum MediaInput {
     Photo(PathBuf),
     Video {
@@ -171,6 +175,7 @@ impl Staged {
     }
 }
 
+#[derive(Clone)]
 struct Prepared {
     digest: String,
     preview: String,
@@ -321,6 +326,18 @@ impl Store {
                 Err(_) => counts.skipped += 1,
             }
         }
+        self.publish_media(album, name, prepared, &mut stage, counts)
+    }
+
+    fn publish_media(
+        &mut self,
+        album: &str,
+        name: Option<&str>,
+        prepared: Vec<Prepared>,
+        stage: &mut recovery::Stage,
+        mut counts: ImportCounts,
+    ) -> Result<ImportCounts> {
+        let stage_path = stage.path().to_owned();
         let mut publication = Publication {
             root: &self.root,
             stage: &stage_path,
