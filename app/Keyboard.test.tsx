@@ -12,6 +12,8 @@ test("Escape leaves each note field and restores photo navigation", async () => 
   await app.waitFor("02 / 2");
   await app.keyboard.press("left");
   await app.waitFor("01 / 2");
+  expect(app.shows("id:reader-title")).toBe(false);
+  await app.press("id:note-edit");
   for (const field of ["reader-title", "reader-date", "reader-location", "reader-story"]) {
     const value = `键盘回归 ${field}`;
     await app.type(`id:${field}`, value);
@@ -21,6 +23,11 @@ test("Escape leaves each note field and restores photo navigation", async () => 
     await app.waitFor("02 / 2");
     await app.keyboard.press("left");
     await app.waitFor("01 / 2");
+    expect(app.shows("id:reader-title")).toBe(false);
+    await app.press("id:note-edit");
     expect(app.value(`id:${field}`)).toBe(value);
   }
+  await app.press("id:note-done");
+  await app.waitFor("键盘回归 reader-story");
+  expect(app.shows("id:reader-title")).toBe(false);
 });

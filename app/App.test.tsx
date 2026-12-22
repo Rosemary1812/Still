@@ -35,19 +35,23 @@ test("create an album, switch the gallery view, read and annotate", async () => 
   await app.closeMenu();
   await app.keyboard.press("right");
   await app.waitFor("02 / 2");
-  // Notes are written in place and save themselves.
+  // No empty fields until the reader chooses to write.
+  expect(app.shows("id:reader-title")).toBe(false);
+  await app.press("id:note-edit");
   await app.type("id:reader-title", "湖边的早晨");
   await app.press("id:photo-cover");
   await app.waitFor("相册封面");
-  // Escape hands the keyboard back from the note to the pages.
-  await app.keyboard.press("escape");
+  await app.press("id:note-done");
+  await app.waitFor("label:编辑旁注");
   expect(app.shows("id:photo-reader")).toBe(true);
   await app.keyboard.press("left");
   await app.waitFor("01 / 2");
-  expect(app.value("id:reader-title")).toBe("");
+  await app.waitFor("label:写旁注");
+  expect(app.shows("id:reader-title")).toBe(false);
   await app.keyboard.press("right");
   await app.waitFor("02 / 2");
-  expect(app.value("id:reader-title")).toBe("湖边的早晨");
+  await app.waitFor("label:编辑旁注");
+  expect(app.shows("id:reader-title")).toBe(false);
 
   // The album name is edited where it is shown.
   await app.press("id:album-title");

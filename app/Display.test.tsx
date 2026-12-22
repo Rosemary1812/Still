@@ -30,6 +30,7 @@ test("video controls keep album shortcuts while note fields keep cursor keys", a
   await app.keyboard.press("left");
   await app.waitFor("01 / 2");
   await app.keyboard.press("right");
+  await app.press("id:note-edit");
   await app.type("id:reader-title", "视频标题");
   await app.keyboard.press("left");
   await app.waitFor("02 / 2");
